@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Molecular Collision & Pressure | Nobel Prep AP Chemistry</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap');
+
+  :root {
+    --navy:    #1a3a5c;
+    --gold:    #e8a020;
+    --gold-lt: #fdf3e0;
+    --bg:      #f0f2f5;
+    --panel:   #ffffff;
+    --text:    #2c3e50;
+    --muted:   #7f8c8d;
+    --red:     #e74c3c;
+    --blue:    #3498db;
+    --green:   #27ae60;
+    --border:  #dde1e7;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    height: 100%;
+    font-family: 'Inter', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    overflow: hidden;
+  }
+
+  /* ── HEADER ── */
+  header {
+    background: var(--navy);
+    color: white;
+    padding: 0 24px;
+    height: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 10;
+  }
+  .header-left { display: flex; align-items: center; gap: 14px; }
+  .brand { font-size: 13px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--gold); }
+  .divider-v { width: 1px; height: 20px; background: rgba(255,255,255,0.25); }
+  .sim-title { font-size: 13px; font-weight: 500; color: rgba(255,255,255,0.85); }
+  .unit-badge { font-size: 11px; font-weight: 600; background: rgba(232,160,32,0.2); color: var(--gold); border: 1px solid rgba(232,160,32,0.4); padding: 3px 9px; border-radius: 20px; letter-spacing: 0.06em; }
+
+  /* ── LAYOUT ── */
+  .app {
+    position: fixed;
+    top: 52px; bottom: 0; left: 0; right: 0;
+    display: flex;
+    flex-direction: row;
+    gap: 0;
+  }
+
+  /* ── LEFT: CANVAS AREA ── */
+  .sim-wrap {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    background: var(--panel);
+    min-width: 0;
+  }
+  .sim-topbar {
+    padding: 8px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+    height: 38px;
+  }
+  .sim-label { font-size: 11px; font-weight: 600; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; }
+  .collision-counter { display: flex; align-items: center; gap: 8px; }
+  .collision-dot { width: 8px; height: 8px; background: var(--gold); border-radius: 50%; animation: pulse 1s ease-in-out infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(0.8)} }
+  .collision-num { font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #b07010; font-weight: 600; min-width: 72px; }
+
+  #gasCanvas {
+    display: block;
+    flex: 1;
+    /* actual px size set by JS */
+  }
+
+  .gauge-bar-wrap {
+    padding: 8px 16px 10px;
+    border-top: 1px solid var(--border);
+    flex-shrink: 0;
+    height: 48px;
+  }
+  .gauge-label-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; }
+  .gauge-label { font-size: 10px; font-weight: 600; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; }
+  .gauge-value { font-family: 'JetBrains Mono', monospace; font-size: 15px; font-weight: 700; color: var(--text); transition: color 0.3s; }
+  .gauge-track { width: 100%; height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; }
+  .gauge-fill { height: 100%; border-radius: 4px; transition: width 0.15s ease; width: 25%; background: var(--green); }
+
+  /* ── RIGHT: CONTROLS ── */
+  .right-panel {
+    width: 300px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    background: var(--bg);
+    border-left: 1px solid var(--border);
+  }
+
+  .card { background: var(--panel); border-bottom: 1px solid var(--border); }
+  .card-header { padding: 10px 16px 8px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 8px; }
+  .card-icon { width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 12px; }
+  .card-title { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--navy); }
+  .card-body { padding: 12px 16px; }
+
+  /* Controls */
+  .control-group { margin-bottom: 14px; }
+  .control-group:last-child { margin-bottom: 0; }
+  .ctrl-label-row { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 5px; }
+  .ctrl-name { font-size: 12px; font-weight: 600; color: var(--text); display: flex; align-items: center; gap: 5px; }
+  .effect { font-size: 9px; font-weight: 700; color: var(--green); background: #eafaf1; padding: 1px 5px; border-radius: 8px; }
+  .effect-down { color: var(--blue); background: #eaf4fb; }
+  .ctrl-val { font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700; color: var(--navy); background: var(--gold-lt); padding: 2px 7px; border-radius: 5px; min-width: 52px; text-align: center; }
+
+  input[type=range] { -webkit-appearance: none; width: 100%; height: 5px; border-radius: 3px; background: var(--border); outline: none; cursor: pointer; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: var(--navy); border: 2.5px solid var(--gold); cursor: pointer; transition: transform 0.1s; }
+  input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.2); }
+  #tempRange::-webkit-slider-thumb { background: var(--red); border-color: var(--red); }
+  #volRange::-webkit-slider-thumb  { background: var(--blue); border-color: var(--blue); }
+
+  /* Stats */
+  .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+  .stat-item { background: var(--bg); border-radius: 7px; padding: 8px 10px; }
+  .stat-label { font-size: 9px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 3px; }
+  .stat-num { font-family: 'JetBrains Mono', monospace; font-size: 16px; font-weight: 700; color: var(--navy); }
+  .stat-num.red  { color: var(--red); }
+  .stat-num.blue { color: var(--blue); }
+  .stat-num.gold { color: #b07010; }
+
+  /* Equation */
+  .eq-box { background: var(--navy); border-radius: 7px; padding: 10px 14px; text-align: center; margin-bottom: 9px; }
+  .eq-text { font-family: 'JetBrains Mono', monospace; font-size: 19px; font-weight: 700; color: white; }
+  .eq-sub  { font-size: 10px; color: var(--gold); margin-top: 3px; font-weight: 600; letter-spacing: 0.05em; }
+  .key-points { list-style: none; display: flex; flex-direction: column; gap: 5px; }
+  .key-points li { font-size: 11px; color: var(--text); padding-left: 16px; position: relative; line-height: 1.5; }
+  .key-points li::before { content: '→'; position: absolute; left: 0; color: var(--gold); font-weight: 700; }
+
+  .ap-tip { background: var(--gold-lt); border-left: 3px solid var(--gold); border-radius: 0 7px 7px 0; padding: 8px 10px; margin-top: 10px; }
+  .ap-tip-label { font-size: 9px; font-weight: 700; color: #a07010; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 3px; }
+  .ap-tip p { font-size: 11px; color: var(--text); line-height: 1.5; }
+
+  /* Bottom buttons */
+  .btn-row { padding: 10px 16px; display: flex; gap: 8px; background: var(--panel); border-top: 1px solid var(--border); flex-shrink: 0; margin-top: auto; }
+  .btn { flex: 1; padding: 8px 0; border-radius: 7px; border: none; cursor: pointer; font-family: 'Inter', sans-serif; font-size: 12px; font-weight: 700; transition: all 0.15s; }
+  .btn-pause { background: var(--gold); color: var(--navy); }
+  .btn-pause:hover { background: #d09010; }
+  .btn-ghost { background: white; color: var(--navy); border: 1.5px solid var(--border); }
+  .btn-ghost:hover { border-color: var(--navy); }
+
+  /* Footer */
+  footer { text-align: center; padding: 6px; font-size: 10px; color: var(--muted); background: white; border-top: 1px solid var(--border); flex-shrink: 0; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <span class="brand">Nobel Prep</span>
+    <div class="divider-v"></div>
+    <span class="sim-title">AP Chemistry · Chapter 5: Gases</span>
+  </div>
+  <span class="unit-badge">G-0 · Pressure &amp; Collision</span>
+</header>
+
+<div class="app">
+
+  <!-- LEFT: SIMULATION -->
+  <div class="sim-wrap">
+    <div class="sim-topbar">
+      <span class="sim-label">Particle View</span>
+      <div class="collision-counter">
+        <div class="collision-dot"></div>
+        <span class="collision-num" id="collCount">0 hits/s</span>
+      </div>
+    </div>
+    <canvas id="gasCanvas"></canvas>
+    <div class="gauge-bar-wrap">
+      <div class="gauge-label-row">
+        <span class="gauge-label">Pressure (relative)</span>
+        <span class="gauge-value" id="pressureVal">1.00 atm</span>
+      </div>
+      <div class="gauge-track">
+        <div class="gauge-fill" id="gaugeFill"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT: PANEL -->
+  <div class="right-panel">
+
+    <!-- Variables -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-icon">🎛️</div>
+        <span class="card-title">Variables</span>
+      </div>
+      <div class="card-body">
+        <div class="control-group">
+          <div class="ctrl-label-row">
+            <span class="ctrl-name">Molecules (n) <span class="effect">↑ P</span></span>
+            <span class="ctrl-val" id="nVal">40</span>
+          </div>
+          <input type="range" id="nRange" min="5" max="120" value="40" step="1">
+        </div>
+        <div class="control-group">
+          <div class="ctrl-label-row">
+            <span class="ctrl-name" style="color:var(--red)">Temperature (T) <span class="effect" style="background:#fdf0ef;color:var(--red)">↑ P</span></span>
+            <span class="ctrl-val" id="tVal">300 K</span>
+          </div>
+          <input type="range" id="tempRange" min="100" max="800" value="300" step="10">
+        </div>
+        <div class="control-group">
+          <div class="ctrl-label-row">
+            <span class="ctrl-name" style="color:var(--blue)">Volume (V) <span class="effect effect-down">↓ P</span></span>
+            <span class="ctrl-val" id="vVal">100%</span>
+          </div>
+          <input type="range" id="volRange" min="30" max="100" value="100" step="1">
+        </div>
+      </div>
+    </div>
+
+    <!-- Live Stats -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-icon">📊</div>
+        <span class="card-title">Live Stats</span>
+      </div>
+      <div class="card-body">
+        <div class="stat-grid">
+          <div class="stat-item">
+            <div class="stat-label">Molecules</div>
+            <div class="stat-num" id="statN">40</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">Temperature</div>
+            <div class="stat-num red" id="statT">300 K</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">Avg. Speed</div>
+            <div class="stat-num blue" id="statV">—</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">Pressure</div>
+            <div class="stat-num gold" id="statP">1.00 atm</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Key Equation -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-icon">⚗️</div>
+        <span class="card-title">Key Equation</span>
+      </div>
+      <div class="card-body">
+        <div class="eq-box">
+          <div class="eq-text">PV = nRT</div>
+          <div class="eq-sub">Ideal Gas Law</div>
+        </div>
+        <ul class="key-points">
+          <li>More molecules (n↑) = more wall collisions = higher P</li>
+          <li>Higher temperature (T↑) = faster molecules = harder hits</li>
+          <li>Smaller volume (V↓) = molecules hit walls more often</li>
+        </ul>
+        <div class="ap-tip">
+          <div class="ap-tip-label">⭐ AP Exam Tip</div>
+          <p>Pressure is caused by molecular <strong>collisions with container walls</strong>. More collisions per second = higher pressure. This is the KMT explanation the AP exam expects.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Buttons -->
+    <div class="btn-row">
+      <button class="btn btn-pause" id="pauseBtn">⏸ Pause</button>
+      <button class="btn btn-ghost"  id="resetBtn">↺ Reset</button>
+    </div>
+
+    <footer>Nobel Prep AP Chem · Chapter 5 Gases · G-0 · Classroom use only</footer>
+
+  </div><!-- /right-panel -->
+</div><!-- /app -->
+
+<script>
+(function () {
+  const canvas = document.getElementById('gasCanvas');
+  const ctx    = canvas.getContext('2d');
+  const simWrap = canvas.parentElement; // .sim-wrap
+
+  /* ── state ── */
+  let paused = false;
+  let molecules = [];
+  let collisionBuffer = [];
+  let flashWalls = { top: 0, right: 0, bottom: 0, left: 0 };
+  let collisionsThisSecond = 0;
+  let displayedCPS = 0;
+  let pressureSmooth = 1.0;
+  let lastSecond = performance.now();
+
+  /* ── params ── */
+  let N = 40, T = 300, volPct = 100;
+  const BASE_N = 40, BASE_T = 300, BASE_V = 100;
+
+  /* ── canvas sizing: set explicit px dimensions ── */
+  function resizeCanvas() {
+    // sim-wrap fills the left side; canvas sits between topbar(38px) and gauge(48px)
+    const topBar   = 38;
+    const gaugeBar = 48;
+    const W = simWrap.clientWidth;
+    const H = simWrap.clientHeight - topBar - gaugeBar;
+    if (W > 0 && H > 0) {
+      canvas.width  = W;
+      canvas.height = H;
+    }
+  }
+
+  /* ── box (the molecule container) ── */
+  function getBox() {
+    const W = canvas.width, H = canvas.height;
+    const margin = (1 - volPct / 100) * 0.3;
+    const pad = 20;
+    return {
+      x: W * margin + pad,
+      y: H * margin + pad,
+      w: W * (1 - 2 * margin) - pad * 2,
+      h: H * (1 - 2 * margin) - pad * 2,
+    };
+  }
+
+  function baseSpeed() { return 1.8 + (T / 300) * 2.2; }
+
+  function randomVel() {
+    const spd   = baseSpeed();
+    const angle = Math.random() * Math.PI * 2;
+    const vary  = 0.4 + Math.random() * 1.2;
+    return { vx: Math.cos(angle) * spd * vary, vy: Math.sin(angle) * spd * vary };
+  }
+
+  function initMolecules() {
+    const box = getBox();
+    molecules = [];
+    for (let i = 0; i < N; i++) {
+      const { vx, vy } = randomVel();
+      molecules.push({
+        x: box.x + 8 + Math.random() * (box.w - 16),
+        y: box.y + 8 + Math.random() * (box.h - 16),
+        vx, vy, r: 5, flash: 0,
+      });
+    }
+  }
+
+  function syncCount() {
+    const box = getBox();
+    while (molecules.length < N) {
+      const { vx, vy } = randomVel();
+      molecules.push({ x: box.x + 8 + Math.random() * (box.w - 16), y: box.y + 8 + Math.random() * (box.h - 16), vx, vy, r: 5, flash: 0 });
+    }
+    while (molecules.length > N) molecules.pop();
+  }
+
+  function rescaleSpeeds() {
+    const target = baseSpeed();
+    molecules.forEach(m => {
+      const cur = Math.sqrt(m.vx * m.vx + m.vy * m.vy) || 1;
+      const f = target / cur;
+      m.vx *= f; m.vy *= f;
+    });
+  }
+
+  function calcPressure() {
+    return (N / BASE_N) * (T / BASE_T) * (BASE_V / volPct);
+  }
+
+  /* ── update ── */
+  function update() {
+    const box = getBox();
+    molecules.forEach(m => {
+      m.x += m.vx;
+      m.y += m.vy;
+      if (m.x - m.r < box.x)           { m.x = box.x + m.r;           m.vx =  Math.abs(m.vx); hit('left',   box.x,          m.y); m.flash = 1; }
+      if (m.x + m.r > box.x + box.w)   { m.x = box.x + box.w - m.r;   m.vx = -Math.abs(m.vx); hit('right',  box.x + box.w,  m.y); m.flash = 1; }
+      if (m.y - m.r < box.y)           { m.y = box.y + m.r;           m.vy =  Math.abs(m.vy); hit('top',    m.x,            box.y); m.flash = 1; }
+      if (m.y + m.r > box.y + box.h)   { m.y = box.y + box.h - m.r;   m.vy = -Math.abs(m.vy); hit('bottom', m.x,  box.y + box.h); m.flash = 1; }
+    });
+
+    const now = performance.now();
+    if (now - lastSecond >= 1000) {
+      displayedCPS = collisionsThisSecond;
+      collisionsThisSecond = 0;
+      lastSecond = now;
+    }
+  }
+
+  function hit(side, x, y) {
+    collisionsThisSecond++;
+    flashWalls[side] = 1.0;
+    for (let i = 0; i < 3; i++) {
+      const a = Math.random() * Math.PI * 2;
+      collisionBuffer.push({ x, y, vx: Math.cos(a) * 1.5, vy: Math.sin(a) * 1.5, life: 0.7 + Math.random() * 0.3 });
+    }
+  }
+
+  /* ── draw ── */
+  function draw() {
+    const W = canvas.width, H = canvas.height;
+    ctx.clearRect(0, 0, W, H);
+
+    // Background
+    ctx.fillStyle = '#eef1f5';
+    ctx.fillRect(0, 0, W, H);
+
+    // Dot grid
+    ctx.fillStyle = 'rgba(26,58,92,0.06)';
+    for (let gx = 0; gx < W; gx += 28)
+      for (let gy = 0; gy < H; gy += 28)
+        ctx.fillRect(gx, gy, 1.5, 1.5);
+
+    const box = getBox();
+
+    // Decay wall flashes
+    ['top','right','bottom','left'].forEach(s => { if (flashWalls[s] > 0) flashWalls[s] -= 0.07; });
+
+    // Wall glow fill on collision
+    ['top','right','bottom','left'].forEach(side => {
+      const a = Math.max(0, flashWalls[side]);
+      if (a <= 0) return;
+      ctx.fillStyle = `rgba(232,160,32,${a * 0.06})`;
+      ctx.fillRect(box.x, box.y, box.w, box.h);
+    });
+
+    // Draw walls
+    const wallColor = s => flashWalls[s] > 0.3
+      ? `rgba(232,160,32,${Math.min(1, flashWalls[s])})`
+      : 'rgba(52,152,219,0.6)';
+
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(box.x, box.y);         ctx.lineTo(box.x+box.w, box.y);         ctx.strokeStyle = wallColor('top');    ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(box.x, box.y+box.h);   ctx.lineTo(box.x+box.w, box.y+box.h);   ctx.strokeStyle = wallColor('bottom'); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(box.x, box.y);         ctx.lineTo(box.x, box.y+box.h);         ctx.strokeStyle = wallColor('left');   ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(box.x+box.w, box.y);   ctx.lineTo(box.x+box.w, box.y+box.h);   ctx.strokeStyle = wallColor('right');  ctx.stroke();
+
+    // Corner accents
+    const cs = 8;
+    ctx.strokeStyle = 'rgba(232,160,32,0.8)'; ctx.lineWidth = 2;
+    [[box.x,box.y],[box.x+box.w,box.y],[box.x,box.y+box.h],[box.x+box.w,box.y+box.h]].forEach(([cx,cy]) => {
+      ctx.beginPath(); ctx.moveTo(cx-cs*(cx===box.x?-1:1), cy); ctx.lineTo(cx, cy); ctx.lineTo(cx, cy-cs*(cy===box.y?-1:1)); ctx.stroke();
+    });
+
+    // Molecules
+    const maxSpd = baseSpeed() * 1.8;
+    molecules.forEach(m => {
+      const spd = Math.sqrt(m.vx*m.vx + m.vy*m.vy);
+      const t   = Math.min(spd / maxSpd, 1);
+      const r   = Math.round(52  + t * 210);
+      const g   = Math.round(152 - t * 130);
+      const b   = Math.round(219 - t * 180);
+
+      // Flash glow
+      if (m.flash > 0) {
+        const grd = ctx.createRadialGradient(m.x, m.y, 0, m.x, m.y, m.r * 5);
+        grd.addColorStop(0, `rgba(232,160,32,${m.flash * 0.5})`);
+        grd.addColorStop(1, 'rgba(232,160,32,0)');
+        ctx.fillStyle = grd;
+        ctx.beginPath(); ctx.arc(m.x, m.y, m.r * 5, 0, Math.PI*2); ctx.fill();
+        m.flash -= 0.1;
+      }
+
+      // Velocity trail
+      ctx.strokeStyle = `rgba(${r},${g},${b},0.25)`;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(m.x - m.vx * 3, m.y - m.vy * 3); ctx.lineTo(m.x, m.y); ctx.stroke();
+
+      // Body gradient
+      const grad = ctx.createRadialGradient(m.x - 1.5, m.y - 1.5, 0.5, m.x, m.y, m.r);
+      grad.addColorStop(0, `rgba(${Math.min(r+70,255)},${Math.min(g+70,255)},${Math.min(b+70,255)},1)`);
+      grad.addColorStop(1, `rgba(${r},${g},${b},0.9)`);
+      ctx.fillStyle = grad;
+      ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2); ctx.fill();
+    });
+
+    // Spark particles
+    collisionBuffer = collisionBuffer.filter(p => p.life > 0);
+    collisionBuffer.forEach(p => {
+      ctx.fillStyle = `rgba(232,160,32,${p.life})`;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.life * 3.5, 0, Math.PI*2); ctx.fill();
+      p.x += p.vx; p.y += p.vy; p.life -= 0.06;
+    });
+  }
+
+  /* ── UI update ── */
+  function updateUI() {
+    const p = calcPressure();
+    pressureSmooth = pressureSmooth * 0.75 + p * 0.25;
+    const pDisp  = pressureSmooth.toFixed(2);
+    const pColor = pressureSmooth > 2.5 ? '#e74c3c' : pressureSmooth > 1.5 ? '#e8a020' : '#27ae60';
+
+    document.getElementById('pressureVal').textContent = pDisp + ' atm';
+    document.getElementById('pressureVal').style.color = pColor;
+    document.getElementById('statP').textContent       = pDisp + ' atm';
+    document.getElementById('statP').style.color       = pColor;
+
+    const pct = Math.min(pressureSmooth / 4 * 100, 100);
+    const fill = document.getElementById('gaugeFill');
+    fill.style.width      = pct + '%';
+    fill.style.background = pColor;
+
+    document.getElementById('collCount').textContent = displayedCPS + ' hits/s';
+
+    if (molecules.length) {
+      const avg = molecules.reduce((s, m) => s + Math.sqrt(m.vx*m.vx + m.vy*m.vy), 0) / molecules.length;
+      document.getElementById('statV').textContent = avg.toFixed(1) + ' u/s';
+    }
+  }
+
+  /* ── loop ── */
+  function loop() {
+    if (!paused) { update(); draw(); updateUI(); }
+    requestAnimationFrame(loop);
+  }
+
+  /* ── controls ── */
+  document.getElementById('nRange').addEventListener('input', function () {
+    N = +this.value;
+    document.getElementById('nVal').textContent  = N;
+    document.getElementById('statN').textContent = N;
+    syncCount();
+  });
+  document.getElementById('tempRange').addEventListener('input', function () {
+    T = +this.value;
+    document.getElementById('tVal').textContent  = T + ' K';
+    document.getElementById('statT').textContent = T + ' K';
+    rescaleSpeeds();
+  });
+  document.getElementById('volRange').addEventListener('input', function () {
+    volPct = +this.value;
+    document.getElementById('vVal').textContent = volPct + '%';
+    const box = getBox();
+    molecules.forEach(m => {
+      m.x = Math.max(box.x + m.r, Math.min(box.x + box.w - m.r, m.x));
+      m.y = Math.max(box.y + m.r, Math.min(box.y + box.h - m.r, m.y));
+    });
+  });
+  document.getElementById('pauseBtn').addEventListener('click', function () {
+    paused = !paused;
+    this.textContent = paused ? '▶ Resume' : '⏸ Pause';
+  });
+  document.getElementById('resetBtn').addEventListener('click', () => {
+    N = 40; T = 300; volPct = 100;
+    document.getElementById('nRange').value  = 40;
+    document.getElementById('tempRange').value = 300;
+    document.getElementById('volRange').value  = 100;
+    document.getElementById('nVal').textContent  = 40;
+    document.getElementById('tVal').textContent  = '300 K';
+    document.getElementById('vVal').textContent  = '100%';
+    document.getElementById('statN').textContent = 40;
+    document.getElementById('statT').textContent = '300 K';
+    pressureSmooth = 1.0;
+    collisionBuffer = [];
+    flashWalls = { top: 0, right: 0, bottom: 0, left: 0 };
+    initMolecules();
+  });
+
+  /* ── resize handler ── */
+  const ro = new ResizeObserver(() => {
+    resizeCanvas();
+    initMolecules();
+  });
+  ro.observe(simWrap);
+
+  /* ── init ── */
+  resizeCanvas();
+  initMolecules();
+  loop();
+
+})();
+</script>
+</body>
+</html>
